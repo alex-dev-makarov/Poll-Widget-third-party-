@@ -1,0 +1,14 @@
+{
+  "name": "poll-widget",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w apps/server"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}
