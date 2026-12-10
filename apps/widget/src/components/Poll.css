@@ -1,0 +1,35 @@
+.pw-root {
+  --pw-fg: #1b1f24;
+  --pw-muted: #5b6573;
+  --pw-border: #d3d9e0;
+  --pw-accent: #3b5bdb;
+  --pw-accent-soft: #dbe4ff;
+  box-sizing: border-box;
+  display: block;
+  padding: 16px;
+  font:
+    15px/1.4 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  color: var(--pw-fg);
+  background: #fff;
+  border: 1px solid var(--pw-border);
+  border-radius: 12px;
+}
+.pw-root *,
+.pw-root *::before,
+.pw-root *::after {
+  box-sizing: border-box;
+}
+.pw-total {
+  margin-top: 12px;
+  color: var(--pw-muted);
+  font-size: 13px;
+}
+.pw-notice {
+  margin: 8px 0 0;
+  color: #c92a2a;
+  font-size: 13px;
+}

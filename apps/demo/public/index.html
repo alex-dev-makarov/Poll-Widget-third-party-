@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Third-party site (demo host)</title>
+
+    <script>
+      const params = new URLSearchParams(location.search);
+      const hostileCss = params.get("css") === "1";
+      const hostileJs = params.get("js") === "1";
+
+      if (hostileJs) {
+        JSON.stringify = function () {
+          return "{}";
+        };
+      }
+      if (hostileCss) {
+        document.write(`<style>
+          label { background: hotpink !important; color: lime !important; font: 10px 'Comic Sans MS', cursive !important; }
+          input { display: none !important; }
+          h3 { display: none; }
+          span { letter-spacing: 6px; }
+          div { border: 1px dashed crimson; }
+          * { box-sizing: content-box !important; }
+        </style>`);
+      }
+    </script>
+
+    <style>
+      body {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 32px 20px 80px;
+        font:
+          16px/1.6 Georgia,
+          serif;
+        color: #222;
+        background: #fafaf7;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin: 16px 0 32px;
+        padding: 12px 16px;
+        font:
+          14px system-ui,
+          sans-serif;
+        background: #fff;
+        border: 1px solid #ddd;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 24px;
+        align-items: start;
+      }
+      .cap {
+        font:
+          600 13px system-ui,
+          sans-serif;
+        text-transform: uppercase;
+        color: #666;
+        margin-bottom: 8px;
+      }
+      .note {
+        font:
+          13px/1.4 system-ui,
+          sans-serif;
+        color: #666;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Somebody else's blog</h1>
+    <p>
+      Ця сторінка грає роль чужого сайту. Обидва віджети нижче показують те саме
+      опитування.
+    </p>
+
+    <form class="controls" id="controls">
+      <label><input type="checkbox" name="css" /> Hostile CSS</label>
+      <label
+        ><input type="checkbox" name="js" /> Buggy polyfill (ламає
+        JSON.stringify)</label
+      >
+    </form>
+
+    <div class="grid">
+      <div>
+        <div class="cap">1. iframe</div>
+        <iframe
+          src="http://127.0.0.1:3001/w/embed.html?poll=frameworks&max=3"
+          title="Poll widget"
+          style="border: 0; width: 100%; height: 360px"
+        ></iframe>
+        <div class="note">Окремий документ.</div>
+      </div>
+      
+    <script src="http://127.0.0.1:3001/w/host.js"></script>
+
+      <!-- <div>
+        <div class="cap">2. inline</div>
+        <div data-poll-widget data-poll="frameworks" data-max-options="3"></div>
+        <div class="note">Прямо в DOM цієї сторінки.</div>
+      </div>
+    </div>
+    <script src="http://127.0.0.1:3001/w/inline.js"></script> -->
+
+    <script>
+      const form = document.getElementById("controls");
+      form.css.checked = hostileCss;
+      form.js.checked = hostileJs;
+      form.addEventListener("change", () => {
+        location.search = new URLSearchParams({
+          css: form.css.checked ? "1" : "0",
+          js: form.js.checked ? "1" : "0",
+        }).toString();
+      });
+    </script>
+  </body>
+</html>

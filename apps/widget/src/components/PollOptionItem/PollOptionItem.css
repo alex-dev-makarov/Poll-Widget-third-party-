@@ -1,0 +1,32 @@
+.pw-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid var(--pw-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.pw-option:hover {
+  border-color: var(--pw-accent);
+}
+.pw-option:has(input:checked) {
+  border-color: var(--pw-accent);
+  background: var(--pw-accent-soft);
+}
+.pw-option:has(input:focus-visible) {
+  outline: 2px solid var(--pw-accent);
+  outline-offset: 2px;
+}
+.pw-option input {
+  margin: 0;
+  accent-color: var(--pw-accent);
+}
+.pw-label {
+  flex: 1;
+}
+.pw-count {
+  color: var(--pw-muted);
+  font-variant-numeric: tabular-nums;
+}

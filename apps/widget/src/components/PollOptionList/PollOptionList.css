@@ -1,0 +1,9 @@
+.pw-title {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 650;
+}
+.pw-list {
+  display: grid;
+  gap: 8px;
+}

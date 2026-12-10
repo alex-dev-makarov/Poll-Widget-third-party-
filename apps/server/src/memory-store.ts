@@ -13,7 +13,7 @@ export class MemoryStore implements Store {
     const pollVotes = this.votes.filter(({ optionId }) =>
       optionIds.has(optionId),
     );
-    console.log(pollVotes, this.polls);
+    console.log({ pollVotes, polls: this.polls, votes: this.votes });
 
     return {
       id: poll.id,
