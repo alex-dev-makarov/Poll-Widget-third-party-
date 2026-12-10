@@ -2,13 +2,19 @@
   "name": "@poll/server",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "tsx watch src/index.ts" },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "db:init": "tsx src/db/init.ts"
+  },
   "dependencies": {
     "@hono/node-server": "^1.13.0",
-    "hono": "^4.6.0"
+    "hono": "^4.6.0",
+    "ioredis": "^6.1.1",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@types/pg": "^8.23.1",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0"
   }
