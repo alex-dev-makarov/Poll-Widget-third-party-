@@ -4,10 +4,14 @@ import { mkdir, rm, copyFile } from "node:fs/promises";
 const watch = process.argv.includes("--watch");
 await rm("dist", { recursive: true, force: true });
 await mkdir("dist", { recursive: true });
-await copyFile('embed.html', 'dist/embed.html');
+await copyFile("embed.html", "dist/embed.html");
 
 const ctx = await context({
-  entryPoints: { inline: "src/inline.ts", embed: 'src/embed.ts', host: 'src/host.ts' },
+  entryPoints: {
+    loader: "src/loader.ts",
+    inline: "src/inline.ts",
+    embed: "src/embed.ts",
+  },
   outdir: "dist",
   bundle: true,
   minify: !watch,

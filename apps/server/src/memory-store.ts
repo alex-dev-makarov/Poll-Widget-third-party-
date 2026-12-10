@@ -19,7 +19,7 @@ export class MemoryStore implements Store {
       id: poll.id,
       lastUpdated: this.lastUpdated.get(poll.id) ?? 0,
       question: poll.question,
-      totalVotes: new Set(pollVotes.map((vote) => vote.id)).size,
+      totalVotes: new Set(pollVotes.map((vote) => vote.userId)).size,
       options: poll.options.map((option) => ({
         ...option,
         count: pollVotes.filter((vote) => vote.optionId === option.id).length,
@@ -64,12 +64,12 @@ export class MemoryStore implements Store {
     if (!poll) return "poll_not_found";
     if (!poll.options.some((o) => o.id === optionId)) return "option_not_found";
 
-    const prevLenght = this.votes.length;
-    this.votes.filter(
+    const prevLength = this.votes.length;
+    this.votes = this.votes.filter(
       (vote) => vote.optionId === optionId && vote.userId === userId,
     );
 
-    if (this.votes.length !== prevLenght)
+    if (this.votes.length !== prevLength)
       this.lastUpdated.set(pollId, Date.now());
 
     return this.view(poll, userId);
