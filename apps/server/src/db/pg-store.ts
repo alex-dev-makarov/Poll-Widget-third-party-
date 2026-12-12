@@ -45,7 +45,6 @@ export class PgStore implements Store {
          FROM polls WHERE id = $1`,
       [pollId],
     );
-    console.log(poll, 'poll');
     
     if (poll.rowCount === 0) return null;
 
