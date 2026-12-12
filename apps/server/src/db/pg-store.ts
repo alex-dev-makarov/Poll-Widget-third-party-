@@ -15,12 +15,13 @@ export class PgStore implements Store {
     pollId: string,
     userId: string | null,
   ): Promise<PollView | null> {
-    const agg = await this.getAggregate(pollId);
+    const [agg, voted] = await Promise.all([
+      this.getAggregate(pollId),
+      userId
+        ? this.getUserVotes(pollId, userId)
+        : Promise.resolve(new Set<string>()),
+    ]);
     if (!agg) return null;
-
-    const voted = userId
-      ? await this.getUserVotes(pollId, userId)
-      : new Set<string>();
 
     return {
       id: pollId,
@@ -45,7 +46,7 @@ export class PgStore implements Store {
          FROM polls WHERE id = $1`,
       [pollId],
     );
-    
+
     if (poll.rowCount === 0) return null;
 
     const options = await pool.query<{
@@ -78,10 +79,7 @@ export class PgStore implements Store {
     return agg;
   }
 
-  private async getUserVotes(
-    pollId: string,
-    userId: string,
-  ) {
+  private async getUserVotes(pollId: string, userId: string) {
     const result = await pool.query<{ option_id: string }>(
       `SELECT option_id FROM votes WHERE poll_id = $1 AND user_id = $2`,
       [pollId, userId],
