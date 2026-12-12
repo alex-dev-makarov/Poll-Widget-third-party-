@@ -1,15 +1,20 @@
-import { Hono } from "hono";
+import { Context, Hono } from "hono";
 import type { Store } from "./store.js";
+import { issueToken, verifyToken } from "./auth/auth.js";
 
-const USER_ID = /^[A-Za-z0-9-]{8,64}$/;
+function getUserId(current: Context) {
+  const header = current.req.header("Authorization");
+  if (!header?.startsWith("Bearer ")) return null;
+  return verifyToken(header.slice("Bearer ".length));
+}
 
 export function createApi(store: Store) {
   const api = new Hono();
 
+  api.post("/identity", (current) => current.json({ token: issueToken() }));
+
   api.get("/polls/:id", async (current) => {
-    const userId = current.req.query("userId") ?? null;
-    if (userId && !USER_ID.test(userId))
-      return current.json({ error: "bad_user_id" }, 400);
+    const userId = getUserId(current);
 
     const poll = await store.getPoll(current.req.param("id"), userId);
     if (!poll) return current.json({ error: "poll_not_found" }, 404);
@@ -18,17 +23,16 @@ export function createApi(store: Store) {
   });
 
   api.post("/polls/:id/vote", async (current) => {
+    const userId = getUserId(current);
+    if (!userId) return current.json({ error: "unauthorized" }, 401);
+
     const body = await current.req.json().catch(() => null);
 
-    const { optionId, userId } = (body ?? {}) as {
+    const { optionId } = (body ?? {}) as {
       optionId?: unknown;
-      userId?: unknown;
     };
-    if (
-      typeof optionId !== "string" ||
-      typeof userId !== "string" ||
-      !USER_ID.test(userId)
-    ) {
+
+    if (typeof optionId !== "string") {
       return current.json({ error: "bad_request" }, 400);
     }
     const result = await store.vote(current.req.param("id"), optionId, userId);
@@ -40,11 +44,11 @@ export function createApi(store: Store) {
   });
 
   api.delete("/polls/:id/vote", async (current) => {
+    const userId = getUserId(current);
     const optionId = current.req.query("optionId");
-    const userId = current.req.query("userId");
+    if (!userId) return current.json({ error: "unauthorized" }, 401);
 
-    if (!optionId || !userId || !USER_ID.test(userId))
-      return current.json({ error: "bad_request" }, 400);
+    if (!optionId) return current.json({ error: "bad_request" }, 400);
 
     const result = await store.unvote(
       current.req.param("id"),

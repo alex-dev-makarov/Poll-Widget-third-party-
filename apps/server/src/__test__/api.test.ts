@@ -5,17 +5,26 @@ import { pool, redis } from "../db/clients";
 import { PgStore } from "../db/pg-store";
 import { createApi } from "../routes";
 
+let app: Hono;
+let alice: string;
+let alex: string;
+
 const POLL = "/api/polls/frameworks";
-const ALICE = "user-alice-1";
-const ALEX = "user-alex-0002";
 
+const auth = (token?: string): Record<string, string> =>
+  token ? { Authorization: `Bearer ${token}` } : {};
 
-let app:Hono
+const identify = async () => {
+  const res = await app.request("/api/identity", { method: "POST" });
+  return (await res.json()).token;
+};
 
 beforeEach(async () => {
   await pool.query("TRUNCATE votes");
   await redis.flushdb();
   app = new Hono().route("/api", createApi(new PgStore()));
+  alice = await identify();
+  alex = await identify();
 });
 
 afterAll(async () => {
@@ -23,18 +32,19 @@ afterAll(async () => {
   redis.disconnect();
 });
 
-const get = (userId: string) => app.request(`${POLL}?userId=${userId}`);
+const get = (token?: string) => app.request(POLL, { headers: auth(token) });
 
-const vote = (userId: string, optionId: string) =>
+const vote = (token: string | undefined, optionId: string) =>
   app.request(`${POLL}/vote`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ optionId, userId }),
+    headers: { "Content-Type": "application/json", ...auth(token) },
+    body: JSON.stringify({ optionId }),
   });
 
-const unvote = (userId: string, optionId: string) =>
-  app.request(`${POLL}/vote?optionId=${optionId}&userId=${userId}`, {
+const unvote = (token: string, optionId: string) =>
+  app.request(`${POLL}/vote?optionId=${optionId}`, {
     method: "DELETE",
+    headers: auth(token),
   });
 
 const countOf = (poll: any, optionId: string) =>
@@ -42,7 +52,7 @@ const countOf = (poll: any, optionId: string) =>
 
 describe("GET /polls/:id", () => {
   it("returns zero counts for a fresh poll", async () => {
-    const res = await get(ALICE);
+    const res = await get(alice);
     const poll = await res.json();
 
     expect(res.status).toBe(200);
@@ -51,43 +61,47 @@ describe("GET /polls/:id", () => {
   });
 
   it("returns 404 for an unknown poll", async () => {
-    const res = await app.request(`/api/polls/nope?userId=${ALICE}`);
+    const res = await app.request(`/api/polls/nope`, { headers: auth(alice) });
     expect(res.status).toBe(404);
   });
 });
 
 describe("voting", () => {
   it("counts a vote and marks it for the voter only", async () => {
-    await vote(ALICE, "react");
+    await vote(alice, "react");
 
-    const alice = await (await get(ALICE)).json();
-    const alex = await (await get(ALEX)).json();
+    const aliceUser = await (await get(alice)).json();
+    const alexUser = await (await get(alex)).json();
 
-    expect(countOf(alice, "react")).toBe(1);
-    expect(alice.options.find((o: any) => o.id === "react").userVotedForOption).toBe(true);
-    expect(alex.options.find((o: any) => o.id === "react").userVotedForOption).toBe(false);
+    expect(countOf(aliceUser, "react")).toBe(1);
+    expect(
+      aliceUser.options.find((o: any) => o.id === "react").userVotedForOption,
+    ).toBe(true);
+    expect(
+      alexUser.options.find((o: any) => o.id === "react").userVotedForOption,
+    ).toBe(false);
   });
 
   it("is idempotent: the same vote twice counts once", async () => {
-    await vote(ALICE, "react");
-    const res = await vote(ALICE, "react");
+    await vote(alice, "react");
+    const res = await vote(alice, "react");
     const poll = await res.json();
 
     expect(countOf(poll, "react")).toBe(1);
   });
 
   it("totalVotes counts respondents, not votes", async () => {
-    await vote(ALICE, "react");
-    await vote(ALICE, "vue");
-    const res = await vote(ALEX, "react");
+    await vote(alice, "react");
+    await vote(alice, "vue");
+    const res = await vote(alex, "react");
     const poll = await res.json();
 
     expect(poll.totalVotes).toBe(2);
   });
 
   it("unvote removes the vote and updates totalVotes", async () => {
-    await vote(ALICE, "react");
-    const res = await unvote(ALICE, "react");
+    await vote(alice, "react");
+    const res = await unvote(alice, "react");
     const poll = await res.json();
 
     expect(countOf(poll, "react")).toBe(0);
@@ -95,22 +109,40 @@ describe("voting", () => {
   });
 });
 
-describe("validation", () => {
-  it("rejects a malformed userId with 400", async () => {
-    const res = await get("x"); 
-    expect(res.status).toBe(400);
+describe("auth", () => {
+  it("issues a signed token", async () => {
+    expect(alice.split(".")).toHaveLength(2);
+    expect(alice).not.toBe(alex);
   });
 
+  it("returns 401 when voting without a token", async () => {
+    expect((await vote(undefined, "react")).status).toBe(401);
+  });
+
+  it("returns 401 for a forged token", async () => {
+    const forged = `${alice.split(".")[0]}.AAAA`;
+    expect((await vote(forged, "react")).status).toBe(401);
+  });
+
+  it("treats GET without a token as an anonymous viewer", async () => {
+    await vote(alice, "react");
+    const poll = await (await get()).json();
+
+    expect(countOf(poll, "react")).toBe(1);
+    expect(poll.options.every((o: any) => !o.userVotedForOption)).toBe(true);
+  });
+});
+
+describe("validation", () => {
   it("returns 404 when voting for an unknown option", async () => {
-    const res = await vote(ALICE, "angular");
-    expect(res.status).toBe(404);
+    expect((await vote(alice, "angular")).status).toBe(404);
   });
 
   it("returns 404 when voting in an unknown poll", async () => {
     const res = await app.request("/api/polls/nope/vote", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ optionId: "react", userId: ALICE }),
+      headers: { "Content-Type": "application/json", ...auth(alice) },
+      body: JSON.stringify({ optionId: "react" }),
     });
     expect(res.status).toBe(404);
   });
@@ -118,8 +150,8 @@ describe("validation", () => {
   it("rejects a vote without optionId with 400", async () => {
     const res = await app.request(`${POLL}/vote`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId: ALICE }),
+      headers: { "Content-Type": "application/json", ...auth(alice) },
+      body: JSON.stringify({}),
     });
     expect(res.status).toBe(400);
   });
@@ -127,8 +159,8 @@ describe("validation", () => {
 
 describe("cache", () => {
   it("keeps fresh counts in Redis after a write", async () => {
-    await get(ALICE);
-    await vote(ALICE, "react"); 
+    await get(alice);
+    await vote(alice, "react");
 
     const cached = JSON.parse((await redis.get("poll:frameworks:counts"))!);
     expect(countOf(cached, "react")).toBe(1);
