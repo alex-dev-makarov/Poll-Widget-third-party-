@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS poll_options (
   poll_id  text NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
   id       text NOT NULL,
   label    text NOT NULL,
-  posпшеition int  NOT NULL,
+  position int  NOT NULL,
   PRIMARY KEY (poll_id, id)
 );
 

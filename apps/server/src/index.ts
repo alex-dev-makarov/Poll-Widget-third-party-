@@ -7,10 +7,10 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 
-import { MemoryStore } from './memory-store.js';
 import { createApi } from './routes.js';
+import { PgStore } from "./db/pg-store";
 
-const store = new MemoryStore();
+const store = new PgStore();
 
 const app = new Hono();
 
