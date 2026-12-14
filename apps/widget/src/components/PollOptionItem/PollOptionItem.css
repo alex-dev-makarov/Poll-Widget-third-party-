@@ -1,4 +1,5 @@
 .pw-option {
+  animation: pw-fade-in 200ms ease-out;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -7,13 +8,14 @@
   border: 1px solid var(--pw-border);
   border-radius: 8px;
   cursor: pointer;
+  position: relative;
+  overflow: hidden;
 }
 .pw-option:hover {
   border-color: var(--pw-accent);
 }
 .pw-option:has(input:checked) {
   border-color: var(--pw-accent);
-  background: var(--pw-accent-soft);
 }
 .pw-option:has(input:focus-visible) {
   outline: 2px solid var(--pw-accent);
@@ -25,8 +27,41 @@
 }
 .pw-label {
   flex: 1;
+  position: relative;
 }
-.pw-count {
+.pw-count,
+.pw-percent {
+  position: relative;
   color: var(--pw-muted);
   font-variant-numeric: tabular-nums;
+}
+.pw-percent {
+  min-width: 3.5ch;
+  text-align: right;
+}
+.pw-option input {
+  position: relative;
+}
+.pw-bar {
+  position: absolute;
+  inset: 0;
+  background: var(--pw-accent-soft);
+  opacity: 0.7;
+  transform-origin: left;
+  transition: transform 250ms ease;
+  pointer-events: none;
+}
+
+@keyframes pw-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pw-option {
+    animation: none;
+  }
+  .pw-bar {
+    transition: none;
+  }
 }

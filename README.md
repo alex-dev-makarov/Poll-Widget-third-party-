@@ -71,12 +71,16 @@ No extra document and natural height, but it shares the host's CSS and globals, 
 
 A third mode that mounts the widget into a shadow root on the host page would isolate styles without an iframe and keep the natural height. It is deliberately not implemented: Shadow DOM isolates CSS but not JavaScript, so it shares inline mode's exposure to hostile scripts (the **Buggy polyfill** toggle in the demo would still affect it), and inherited properties such as `font` and `color` still cross the boundary unless reset. For untrusted pages the iframe stays the safer default, and inline covers hosts you control. Adding it later is a small change: `mountPollWidget` would render into `target.attachShadow({ mode: "open" })` instead of `target`.
 
+### Considered: React Query / RTK Query
+
+The widget's data layer is plain `fetch` plus `useState`/`useEffect`, wrapped in one hook (`src/hooks/usePoll.ts`) that holds all poll logic (loading, optimistic voting, reconciliation with the server, popularity ordering) while components only render. TanStack Query and RTK Query (which also pulls in Redux Toolkit) are deliberately not used: the widget is downloaded by every third-party page that embeds it, so bundle size is a direct cost to people who did not choose our dependencies. Its needs are one `GET` and two mutations on a single poll, so caching, request deduplication and refetch policies would add tens of kilobytes for features it does not use. Staying on React alone keeps the bundle small. Revisit if the widget grows many endpoints or needs shared cache across components.
+
 ## Quick start
 
 Requires Node.js 22+, [pnpm](https://pnpm.io) and Docker (Compose v2).
 
 ```bash
-pnpm setup:demo   # once: install, start Postgres + Redis, build the widget, create tables and seed the poll
+pnpm setup:demo   # once: install, start Postgres + Redis, build the widget, create tables, seed the poll and demo votes (React and Vue at 16 each, so the popularity sorting is visible)
 pnpm demo         # API + widget files on :3001, demo host on :2000
 ```
 
@@ -155,7 +159,7 @@ The server issues an HMAC-signed anonymous token (`POST /api/identity`). The cli
 ```
 apps/
   server/   Hono API (src/app.ts, routes.ts, config.ts), Postgres + Redis store in src/db
-  widget/   React widget: src/api (client, auth), src/components, src/lib, mount + entry points
+  widget/   React widget: src/api (client, auth), src/hooks (usePoll: business logic), src/components (rendering only), src/lib, mount + entry points
   demo/     Demo host page
 ```
 

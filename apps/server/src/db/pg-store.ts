@@ -67,7 +67,7 @@ export class PgStore implements Store {
          LEFT JOIN votes v ON v.poll_id = o.poll_id AND v.option_id = o.id
         WHERE o.poll_id = $1
         GROUP BY o.id, o.label, o.position
-        ORDER BY o.position`,
+        ORDER BY count DESC, o.position`,
       [pollId],
     );
 

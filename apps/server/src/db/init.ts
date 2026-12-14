@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { SEED_POLL } from "./seed.js";
+import { SEED_POLL, SEED_DEMO_VOTES } from "./seed.js";
 
 import { pool, redis } from "./clients.js";
 
@@ -25,6 +25,16 @@ for (const [position, option] of SEED_POLL.options.entries()) {
     [SEED_POLL.id, option.id, option.label, position],
   );
 }
+
+for (const [optionId, votes] of Object.entries(SEED_DEMO_VOTES)) {
+  await pool.query(
+    `INSERT INTO votes (poll_id, option_id, user_id)
+     SELECT $1, $2, 'demo-' || $2 || '-' || n FROM generate_series(1, $3::int) AS n
+     ON CONFLICT DO NOTHING`,
+    [SEED_POLL.id, optionId, votes],
+  );
+}
+await redis.del(`poll:${SEED_POLL.id}:counts`);
 
 console.log("db ready");
 await pool.end();

@@ -10,3 +10,5 @@ export const SEED_POLL: PollMeta = {
     { id: "vanilla", label: "Vanilla JS" },
   ],
 };
+
+export const SEED_DEMO_VOTES: Record<string, number> = { react: 16, vue: 16 };

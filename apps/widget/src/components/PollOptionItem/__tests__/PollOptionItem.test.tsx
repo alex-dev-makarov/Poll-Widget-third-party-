@@ -11,6 +11,7 @@ const setup = (props: Partial<Parameters<typeof PollOptionItem>[0]> = {}) => {
       id="react"
       label="React"
       count={3}
+      percent={30}
       isSelected={false}
       onSelectionChange={onSelectionChange}
       {...props}

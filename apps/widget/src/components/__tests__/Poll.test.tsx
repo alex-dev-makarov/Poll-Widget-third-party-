@@ -48,6 +48,28 @@ beforeEach(() => {
 });
 
 describe("Poll", () => {
+  it("orders options by popularity and re-sorts on an optimistic vote", async () => {
+    const poll = makePoll();
+    poll.options = [
+      { id: "a", label: "Alpha", count: 1, userVotedForOption: false },
+      { id: "b", label: "Beta", count: 3, userVotedForOption: false },
+      { id: "c", label: "Gamma", count: 1, userVotedForOption: false },
+    ];
+    api.getPoll.mockResolvedValue(poll);
+    api.vote.mockReturnValue(new Promise(() => {}));
+    renderPoll();
+    await screen.findByText("Best framework?");
+    const order = () =>
+      screen
+        .getAllByRole("checkbox")
+        .map((c) => c.closest("label")?.textContent?.match(/Alpha|Beta|Gamma/)?.[0]);
+
+    expect(order()).toEqual(["Beta", "Alpha", "Gamma"]);
+
+    await userEvent.click(checkbox("Gamma"));
+    expect(order()).toEqual(["Beta", "Gamma", "Alpha"]);
+  });
+
   it("creates the api with serverUrl and auth", async () => {
     api.getPoll.mockResolvedValue(makePoll());
     renderPoll();
@@ -191,5 +213,15 @@ describe("Poll", () => {
   it("exposes combined styles", () => {
     expect(pollStyles).toEqual(expect.any(String));
     expect(pollStyles.length).toBeGreaterThan(0);
+  });
+
+  it("shows each option's share of voters as a percentage bar", async () => {
+    api.getPoll.mockResolvedValue(makePoll());
+    renderPoll();
+    await screen.findByText("Best framework?");
+    const bars = screen.getAllByRole("progressbar");
+    expect(bars.map((b) => b.getAttribute("aria-valuenow"))).toEqual(["67", "33", "0"]);
+    expect(screen.getByText("67%")).toBeInTheDocument();
+    expect((bars[0] as HTMLElement).style.transform).toBe("scaleX(0.67)");
   });
 });

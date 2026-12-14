@@ -66,6 +66,24 @@ describe("GET /polls/:id", () => {
   });
 });
 
+describe("option ordering", () => {
+  const ids = (poll: any) => poll.options.map((o: any) => o.id);
+
+  it("orders options by votes desc, ties by original position", async () => {
+    expect(ids(await (await get(alice)).json())).toEqual([
+      "react", "vue", "svelte", "vanilla",
+    ]);
+
+    await vote({ token: alice, optionId: "svelte" });
+    await vote({ token: alex, optionId: "svelte" });
+    await vote({ token: alice, optionId: "vanilla" });
+
+    expect(ids(await (await get(alice)).json())).toEqual([
+      "svelte", "vanilla", "react", "vue",
+    ]);
+  });
+});
+
 describe("voting", () => {
   it("counts a vote and marks it for the voter only", async () => {
     await vote({ token: alice, optionId: "react" });
