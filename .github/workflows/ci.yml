@@ -22,40 +22,28 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm build:check
 
-  test-server:
-    name: Server tests
+  integration:
+    name: Server tests and E2E
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: poll
-          POSTGRES_PASSWORD: poll
-          POSTGRES_DB: poll_test
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U poll -d poll_test"
-          --health-interval 2s --health-timeout 3s --health-retries 20
-      redis:
-        image: redis:7-alpine
-        ports: ["6379:6379"]
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 2s --health-timeout 3s --health-retries 20
-    env:
-      DATABASE_URL: postgres://poll:poll@localhost:5432/poll_test
-      REDIS_URL: redis://localhost:6379/1
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - name: Create tables and seed the test database
-        run: pnpm --filter @poll/server db:init
+      - run: pnpm build
+      - uses: ./.github/actions/services
       - run: pnpm --filter @poll/server test
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
 
   ci-ok:
     name: CI passed
-    needs: [check, test-server]
+    needs: [check, integration]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

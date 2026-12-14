@@ -6,7 +6,8 @@
     "dev": "tsx watch src/index.ts",
     "db:init": "tsx src/db/init.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check:cycles": "madge --circular --extensions ts --ts-config tsconfig.json src"
   },
   "dependencies": {
     "@hono/node-server": "^1.13.0",

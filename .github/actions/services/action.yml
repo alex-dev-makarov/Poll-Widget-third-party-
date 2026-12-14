@@ -1,0 +1,9 @@
+name: Services
+description: Start Postgres and Redis from docker-compose.yml and create the test database
+runs:
+  using: composite
+  steps:
+    - run: pnpm infra
+      shell: bash
+    - run: pnpm test:setup
+      shell: bash

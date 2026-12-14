@@ -167,9 +167,9 @@ Tests live in a `__tests__` folder next to the code they cover.
 - **Server**: API tests run against a real Postgres and Redis (a separate `poll_test` database and Redis db 1), truncating `votes` and flushing the cache before each test.
 
 ```bash
-pnpm test:unit                  # widget tests
+pnpm --filter @poll/widget test   # widget tests
 pnpm infra && pnpm test:setup   # once: creates and seeds poll_test
-pnpm test                       # server tests
+pnpm test:server                # server tests
 pnpm build:check                # lint + cycles + typecheck + widget tests + build
 pnpm e2e                        # Playwright against the real stack (see below)
 ```

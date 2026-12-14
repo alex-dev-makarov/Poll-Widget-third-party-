@@ -6,7 +6,8 @@
     "dev": "node build.mjs --watch",
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:cycles": "madge --circular --extensions ts,tsx --ts-config tsconfig.json src"
   },
   "dependencies": {
     "react": "^19.0.0",
