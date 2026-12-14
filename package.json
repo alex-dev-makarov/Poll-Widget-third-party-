@@ -2,11 +2,16 @@
   "name": "poll-widget",
   "private": true,
   "type": "module",
-  "workspaces": [
-    "apps/*"
-  ],
   "scripts": {
-    "dev": "npm run dev -w apps/server"
+    "infra": "docker compose up -d --wait",
+    "infra:down": "docker compose down",
+    "build": "pnpm --filter @poll/widget build",
+    "db:init": "pnpm --filter @poll/server db:init",
+    "setup:demo": "pnpm install && pnpm infra && pnpm build && pnpm db:init",
+    "demo": "pnpm --parallel --filter @poll/server --filter @poll/demo-host run dev",
+    "test:setup": "docker compose exec -T postgres createdb -U poll poll_test || true && DATABASE_URL=postgres://poll:poll@localhost:5432/poll_test pnpm db:init",
+    "test": "pnpm --filter @poll/server test",
+    "typecheck": "pnpm -r --if-present typecheck"
   },
   "devDependencies": {
     "tsx": "^4.23.15"

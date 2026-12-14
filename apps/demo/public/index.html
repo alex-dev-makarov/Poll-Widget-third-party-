@@ -76,7 +76,8 @@
   <body>
     <h1>Somebody else's blog</h1>
     <p>
-     This page acts as a third-party website. Both widgets below display the same poll.
+      This page acts as a third-party website. Both widgets below display the
+      same poll.
     </p>
 
     <form class="controls" id="controls">
@@ -87,23 +88,32 @@
       >
     </form>
 
-    <div class="cap">1. iframe</div>
-    <div
-      data-poll-widget
-      data-poll="frameworks"
-      data-mode='inline'
-      data-max-options="4"
-    ></div>
+    <div class="grid">
+      <section>
+        <div class="cap">1. iframe</div>
+        <div
+          data-poll-widget
+          data-poll="frameworks"
+          data-mode="iframe"
+          data-max-options="4"
+        ></div>
+        <div class="note">
+          Separate browsing context. Hostile CSS and JS cannot reach it.
+        </div>
+      </section>
+      <section>
+        <div class="cap">2. inline</div>
+        <div
+          data-poll-widget
+          data-poll="frameworks"
+          data-mode="inline"
+          data-max-options="3"
+        ></div>
+        <div class="note">Rendered straight into this page's DOM.</div>
+      </section>
+    </div>
 
     <script async src="http://127.0.0.1:3001/w/loader.js"></script>
-
-    <div>
-        <div class="cap">2. inline</div>
-        <div data-poll-widget data-poll="frameworks" data-max-options="3"></div>
-        <div class="note">Прямо в DOM цієї сторінки.</div>
-      </div>
-    </div>
-    <script src="http://127.0.0.1:3001/w/inline.js"></script>
 
     <script>
       const form = document.getElementById("controls");
