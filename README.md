@@ -77,16 +77,16 @@ Requires Node.js 22+, [pnpm](https://pnpm.io) and Docker (Compose v2).
 
 ```bash
 pnpm setup:demo   # once: install, start Postgres + Redis, build the widget, create tables and seed the poll
-pnpm demo         # API + widget files on :3001, demo host on :5000
+pnpm demo         # API + widget files on :3001, demo host on :2000
 ```
 
-Open **http://localhost:5000**. Things to try:
+Open **http://localhost:2000**. Things to try:
 
 - Vote in both widgets and reload: votes persist.
 - Tick **Hostile CSS** and **Buggy polyfill** (`?css=1&js=1`) and compare the two modes.
 - Open a private window: you get a new anonymous identity.
 
-The demo page (`localhost:5000`) loads the widget from `127.0.0.1:3001`, so it is genuinely cross-origin. Stop the databases with `pnpm infra:down`.
+The demo page (`localhost:2000`) loads the widget from `127.0.0.1:3001`, so it is genuinely cross-origin. Stop the databases with `pnpm infra:down`.
 
 ## Embedding
 
@@ -171,6 +171,17 @@ pnpm test:unit                  # widget tests
 pnpm infra && pnpm test:setup   # once: creates and seeds poll_test
 pnpm test                       # server tests
 pnpm build:check                # lint + cycles + typecheck + widget tests + build
+pnpm e2e                        # Playwright against the real stack (see below)
+```
+
+### E2E
+
+Playwright (`e2e/`) drives the demo page in Chromium against the real API, Postgres and Redis, for both iframe and inline mode: render, vote, reload persistence, unvote, a fresh anonymous identity, and the iframe under hostile CSS and a broken `JSON.stringify`. It starts the API and the demo host itself and uses the `poll_test` database.
+
+```bash
+pnpm infra && pnpm test:setup && pnpm build   # once
+pnpm exec playwright install chromium         # once
+pnpm e2e
 ```
 
 ### CI
@@ -180,7 +191,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and push 
 | Job | What it runs |
 |---|---|
 | `check` | `pnpm build:check`: ESLint, circular dependencies (madge), `tsc`, widget tests, build |
-| `test-server` | server tests against Postgres 16 and Redis 7 service containers |
+| `integration` | builds the widget, starts Postgres and Redis from `docker-compose.yml`, runs the server tests and, only if they pass, the Playwright e2e tests; the HTML report is uploaded on failure |
 | `ci-ok` | single status to require in branch protection |
 
 ## Configuration
@@ -203,9 +214,9 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and push 
 | `404 poll_not_found` | Empty database: `pnpm db:init` |
 | `ECONNREFUSED` on 5432 or 6379 | Docker is not running: `pnpm infra` |
 | iframe is blank | The host's CSP blocks framing our origin (`frame-src`) |
-| Port 5000 is busy (macOS) | AirPlay Receiver uses it; turn it off or change the demo port |
+| Port 2000 or 3001 is busy | Stop the other process or change the port (`PORT` for the API, `apps/demo/server.ts` for the demo) |
 
 ## Roadmap
 
-- Playwright e2e for both modes, accessibility pass.
+- Accessibility pass.
 - Admin endpoint for creating polls, rate limiting (notably `POST /api/identity`, which currently mints tokens without limits).

@@ -13,17 +13,13 @@ function readStored(): string | null {
 function save(token: string) {
   try {
     localStorage.setItem(KEY, token);
-  } catch {
-    // Storage unavailable (private mode, blocked): keep the token in memory only.
-  }
+  } catch {}
 }
 
 function forget() {
   try {
     localStorage.removeItem(KEY);
-  } catch {
-    // Storage unavailable: nothing to forget.
-  }
+  } catch {}
 }
 
 export function createAuth({

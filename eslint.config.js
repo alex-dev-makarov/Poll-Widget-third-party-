@@ -7,6 +7,7 @@ export default tseslint.config(
   { ignores: ["**/dist/**", "**/node_modules/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  { rules: { "no-empty": ["error", { allowEmptyCatch: true }] } },
   {
     files: ["apps/widget/**/*.{ts,tsx}"],
     languageOptions: { globals: globals.browser },

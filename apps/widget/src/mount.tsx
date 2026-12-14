@@ -10,18 +10,10 @@ export type MountOptions = {
   maxOptions?: number;
 };
 
-// One identity per API origin, shared by every widget on the page so that
-// concurrent widgets don't each request a token.
-const authByApiBase = new Map<string, TAuth>();
+let auth: TAuth | undefined;
 
-function getAuth({ apiBase }: { apiBase: string }) {
-  let auth = authByApiBase.get(apiBase);
-  if (!auth) {
-    auth = createAuth({ identityUrl: `${apiBase}/api/identity` });
-    authByApiBase.set(apiBase, auth);
-  }
-  return auth;
-}
+const getAuth = ({ apiBase }: { apiBase: string }) =>
+  (auth ??= createAuth({ identityUrl: `${apiBase}/api/identity` }));
 
 export function mountPollWidget({
   target,

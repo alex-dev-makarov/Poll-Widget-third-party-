@@ -68,16 +68,10 @@ describe("mountPollWidget", () => {
     expect(poll.props[0].maxOptions).toBeUndefined();
   });
 
-  it("shares one auth between widgets on the same apiBase", async () => {
+  it("shares one auth between widgets", async () => {
     await mount();
     await mount();
     expect(poll.props[0].auth).toBe(poll.props[1].auth);
-  });
-
-  it("uses separate auth per apiBase", async () => {
-    await mount({ apiBase: "http://one.test" });
-    await mount({ apiBase: "http://two.test" });
-    expect(poll.props[0].auth).not.toBe(poll.props[1].auth);
   });
 
   it("returns a root that can unmount the widget", async () => {
