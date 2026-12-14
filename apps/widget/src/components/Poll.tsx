@@ -1,31 +1,35 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from "react";
 
-import { createApi, type TPollView } from '../../api';
-import { getUserId } from '../../user-id';
+import { createApi, TAuth, type TPollView } from "../../api";
 
-import { PollOptionItem, pollOptionItemCss } from './PollOptionItem';
-import { PollOptionList, pollOptionListCss } from './PollOptionList';
+import { PollOptionItem, pollOptionItemCss } from "./PollOptionItem";
+import { PollOptionList, pollOptionListCss } from "./PollOptionList";
 
-import pollCss from './Poll.css';
+import pollCss from "./Poll.css";
 
-export const pollStyles = [pollCss, pollOptionListCss, pollOptionItemCss].join('\n');
+export const pollStyles = [pollCss, pollOptionListCss, pollOptionItemCss].join(
+  "\n",
+);
 export type TPollProps = {
   serverUrl: string;
+  auth: TAuth;
   maxOptions?: number;
 };
 
 const confirmedIds = (poll: TPollView) =>
   poll.options.filter((o) => o.userVotedForOption).map((o) => o.id);
 
-export function Poll({ serverUrl, maxOptions }: TPollProps) {
-  const api = useMemo(() => createApi(serverUrl, getUserId()), [serverUrl]);
+export function Poll({ serverUrl, auth, maxOptions }: TPollProps) {
+  const api = useMemo(() => createApi({ serverUrl, auth }), [serverUrl, auth]);
 
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [status, setStatus] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
   const [poll, setPoll] = useState<TPollView | null>(null);
   const [selectedOptions, setSelectedOptions] = useState<string[]>([]);
-  const [pending, setPending] = useState<string[]>([]); 
+  const [pending, setPending] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
-console.log(selectedOptions)
+
   useEffect(() => {
     let cancelled = false;
     api
@@ -34,16 +38,16 @@ console.log(selectedOptions)
         if (cancelled) return;
         setPoll(fresh);
         setSelectedOptions(confirmedIds(fresh));
-        setStatus('ready');
+        setStatus("ready");
       })
-      .catch(() => !cancelled && setStatus('error'));
+      .catch(() => !cancelled && setStatus("error"));
     return () => {
       cancelled = true;
     };
   }, [api]);
 
   async function handleSelectionChange(optionId: string, isSelected: boolean) {
-    if (pending.includes(optionId)) return; 
+    if (pending.includes(optionId)) return;
 
     setSelectedOptions((prev) =>
       isSelected ? [...prev, optionId] : prev.filter((id) => id !== optionId),
@@ -54,13 +58,13 @@ console.log(selectedOptions)
     try {
       setPoll(await (isSelected ? api.vote(optionId) : api.unvote(optionId)));
     } catch {
-      setNotice('Could not save your vote. Showing the latest results.');
+      setNotice("Could not save your vote. Showing the latest results.");
       try {
         const fresh = await api.getPoll();
         setPoll(fresh);
         setSelectedOptions(confirmedIds(fresh));
       } catch {
-        setStatus('error');
+        setStatus("error");
       }
     } finally {
       setPending((prev) => prev.filter((id) => id !== optionId));
@@ -70,14 +74,15 @@ console.log(selectedOptions)
   if (!poll) {
     return (
       <div className="pw-root">
-        <p>{status === 'error' ? 'Could not load the poll.' : 'Loading…'}</p>
+        <p>{status === "error" ? "Could not load the poll." : "Loading…"}</p>
       </div>
     );
   }
 
   const selected = new Set(selectedOptions);
   const hadVoted = poll.options.some((o) => o.userVotedForOption);
-  const totalVotes = poll.totalVotes + (selected.size > 0 ? 1 : 0) - (hadVoted ? 1 : 0);
+  const totalVotes =
+    poll.totalVotes + (selected.size > 0 ? 1 : 0) - (hadVoted ? 1 : 0);
 
   return (
     <div className="pw-root">
@@ -87,9 +92,15 @@ console.log(selectedOptions)
             key={option.id}
             id={option.id}
             label={option.label}
-            count={option.count + (selected.has(option.id) ? 1 : 0) - (option.userVotedForOption ? 1 : 0)}
+            count={
+              option.count +
+              (selected.has(option.id) ? 1 : 0) -
+              (option.userVotedForOption ? 1 : 0)
+            }
             isSelected={selected.has(option.id)}
-            onSelectionChange={(isSelected) => void handleSelectionChange(option.id, isSelected)}
+            onSelectionChange={(isSelected) =>
+              void handleSelectionChange(option.id, isSelected)
+            }
           />
         ))}
       </PollOptionList>

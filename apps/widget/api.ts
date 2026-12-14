@@ -19,24 +19,51 @@ export type TPollApi = {
   unvote(optionId: string): Promise<TPollView>;
 };
 
+export type TAuth = {
+  getToken(): Promise<string>;
+  reset(): void;
+};
+
+type TRequestOptions = {
+  path?: string;
+  method?: "GET" | "POST" | "DELETE";
+  body?: unknown;
+};
+
 async function parse(res: Response): Promise<TPollView> {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
 
-export function createApi(serverUrl: string, userId: string): TPollApi {
-  const user = encodeURIComponent(userId);
+export function createApi({serverUrl, auth}:{serverUrl: string, auth: TAuth}): TPollApi {
+  async function request({ path = "", method = "GET", body }: TRequestOptions) {
+    const send = async () =>
+      fetch(`${serverUrl}${path}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${await auth.getToken()}`,
+          ...(body !== undefined && { "Content-Type": "application/json" }),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+
+    let res = await send();
+    if (res.status === 401) {
+      auth.reset();
+      res = await send();
+    }
+    return parse(res);
+  }
+
   return {
-    getPoll: () => fetch(`${serverUrl}?userId=${user}`).then(parse),
+    getPoll: () => request({ path: "" }),
     vote: (optionId) =>
-      fetch(`${serverUrl}/vote`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ optionId, userId }),
-      }).then(parse),
+      request({ path: "/vote", method: "POST", body: { optionId } }),
+
     unvote: (optionId) =>
-      fetch(`${serverUrl}/vote?optionId=${encodeURIComponent(optionId)}&userId=${user}`, {
-        method: 'DELETE',
-      }).then(parse),
+      request({
+        path: `/vote?optionId=${encodeURIComponent(optionId)}`,
+        method: "DELETE",
+      }),
   };
 }

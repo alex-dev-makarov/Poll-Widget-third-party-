@@ -1,4 +1,7 @@
 import { createRoot } from "react-dom/client";
+
+import { createAuth } from "../auth";
+
 import { Poll, pollStyles } from "./components/Poll";
 
 export type MountOptions = {
@@ -17,9 +20,11 @@ export function mountPollWidget(
   target.append(style, holder);
 
   const root = createRoot(holder);
+  const auth = createAuth(`${apiBase}/api/identity`);
   root.render(
     <Poll
       serverUrl={`${apiBase}/api/polls/${encodeURIComponent(pollId)}`}
+      auth={auth}
       maxOptions={maxOptions}
     />,
   );
