@@ -150,16 +150,50 @@ erDiagram
 
 The server issues an HMAC-signed anonymous token (`POST /api/identity`). The client keeps it in `localStorage` and sends `Authorization: Bearer <token>`; on a `401` it fetches a new one and retries once. A cookie would be a third-party cookie (blocked by Safari, restricted elsewhere) and would force credentialed CORS in inline mode, so a bearer token is used instead. It is an anonymous identity, not authentication: clearing storage creates a new one.
 
-## Testing
+## Project structure
 
-API tests run against a real Postgres and Redis (a separate `poll_test` database and Redis db 1), truncating `votes` and flushing the cache before each test.
-
-```bash
-pnpm infra && pnpm test:setup   # once: creates and seeds poll_test
-pnpm test
+```
+apps/
+  server/   Hono API (src/app.ts, routes.ts, config.ts), Postgres + Redis store in src/db
+  widget/   React widget: src/api (client, auth), src/components, src/lib, mount + entry points
+  demo/     Demo host page
 ```
 
-Configuration: `DATABASE_URL`, `REDIS_URL`, `TOKEN_SECRET` (defaults are for local use only; set a real secret otherwise).
+Tests live in a `__tests__` folder next to the code they cover.
+
+## Testing
+
+- **Widget** (vitest + jsdom + Testing Library): components, `mount`, API client and auth. No services needed.
+- **Server**: API tests run against a real Postgres and Redis (a separate `poll_test` database and Redis db 1), truncating `votes` and flushing the cache before each test.
+
+```bash
+pnpm test:unit                  # widget tests
+pnpm infra && pnpm test:setup   # once: creates and seeds poll_test
+pnpm test                       # server tests
+pnpm build:check                # lint + cycles + typecheck + widget tests + build
+```
+
+### CI
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and push to `main`, so you do not have to run anything locally to get a verdict:
+
+| Job | What it runs |
+|---|---|
+| `check` | `pnpm build:check`: ESLint, circular dependencies (madge), `tsc`, widget tests, build |
+| `test-server` | server tests against Postgres 16 and Redis 7 service containers |
+| `ci-ok` | single status to require in branch protection |
+
+## Configuration
+
+| Variable | Default | Notes |
+|---|---|---|
+| `PORT` | `3001` | |
+| `DATABASE_URL` | `postgres://poll:poll@localhost:5432/poll` | |
+| `REDIS_URL` | `redis://localhost:6379` | |
+| `CORS_ORIGIN` | `*` | Narrow it if the API is not meant to be public |
+| `TOKEN_SECRET` | `dev-secret` | Required when `NODE_ENV=production`; the server refuses to start without it |
+
+`GET /health` returns `{ "status": "ok" }` for probes.
 
 ## Troubleshooting
 
@@ -173,5 +207,5 @@ Configuration: `DATABASE_URL`, `REDIS_URL`, `TOKEN_SECRET` (defaults are for loc
 
 ## Roadmap
 
-- CI, Playwright e2e for both modes, widget component tests, accessibility pass.
-- Admin endpoint for creating polls, rate limiting.
+- Playwright e2e for both modes, accessibility pass.
+- Admin endpoint for creating polls, rate limiting (notably `POST /api/identity`, which currently mints tokens without limits).
