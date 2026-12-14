@@ -16,7 +16,10 @@ export function createApi(store: Store) {
   api.get("/polls/:id", async (current) => {
     const userId = getUserId(current);
 
-    const poll = await store.getPoll(current.req.param("id"), userId);
+    const poll = await store.getPoll({
+      pollId: current.req.param("id"),
+      userId,
+    });
     if (!poll) return current.json({ error: "poll_not_found" }, 404);
 
     return current.json(poll);
@@ -35,7 +38,11 @@ export function createApi(store: Store) {
     if (typeof optionId !== "string") {
       return current.json({ error: "bad_request" }, 400);
     }
-    const result = await store.vote(current.req.param("id"), optionId, userId);
+    const result = await store.vote({
+      pollId: current.req.param("id"),
+      optionId,
+      userId,
+    });
 
     if (result === "poll_not_found" || result === "option_not_found") {
       return current.json({ error: result }, 404);
@@ -50,11 +57,11 @@ export function createApi(store: Store) {
 
     if (!optionId) return current.json({ error: "bad_request" }, 400);
 
-    const result = await store.unvote(
-      current.req.param("id"),
+    const result = await store.unvote({
+      pollId: current.req.param("id"),
       optionId,
       userId,
-    );
+    });
 
     if (result === "poll_not_found" || result === "option_not_found") {
       return current.json({ error: result }, 404);

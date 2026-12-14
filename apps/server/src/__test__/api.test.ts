@@ -34,20 +34,20 @@ afterAll(async () => {
 
 const get = (token?: string) => app.request(POLL, { headers: auth(token) });
 
-const vote = (token: string | undefined, optionId: string) =>
+const vote = ({ token, optionId }: { token?: string; optionId: string }) =>
   app.request(`${POLL}/vote`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...auth(token) },
     body: JSON.stringify({ optionId }),
   });
 
-const unvote = (token: string, optionId: string) =>
+const unvote = ({ token, optionId }: { token: string; optionId: string }) =>
   app.request(`${POLL}/vote?optionId=${optionId}`, {
     method: "DELETE",
     headers: auth(token),
   });
 
-const countOf = (poll: any, optionId: string) =>
+const countOf = ({ poll, optionId }: { poll: any; optionId: string }) =>
   poll.options.find((o: any) => o.id === optionId).count;
 
 describe("GET /polls/:id", () => {
@@ -68,12 +68,12 @@ describe("GET /polls/:id", () => {
 
 describe("voting", () => {
   it("counts a vote and marks it for the voter only", async () => {
-    await vote(alice, "react");
+    await vote({ token: alice, optionId: "react" });
 
     const aliceUser = await (await get(alice)).json();
     const alexUser = await (await get(alex)).json();
 
-    expect(countOf(aliceUser, "react")).toBe(1);
+    expect(countOf({ poll: aliceUser, optionId: "react" })).toBe(1);
     expect(
       aliceUser.options.find((o: any) => o.id === "react").userVotedForOption,
     ).toBe(true);
@@ -83,28 +83,28 @@ describe("voting", () => {
   });
 
   it("is idempotent: the same vote twice counts once", async () => {
-    await vote(alice, "react");
-    const res = await vote(alice, "react");
+    await vote({ token: alice, optionId: "react" });
+    const res = await vote({ token: alice, optionId: "react" });
     const poll = await res.json();
 
-    expect(countOf(poll, "react")).toBe(1);
+    expect(countOf({ poll, optionId: "react" })).toBe(1);
   });
 
   it("totalVotes counts respondents, not votes", async () => {
-    await vote(alice, "react");
-    await vote(alice, "vue");
-    const res = await vote(alex, "react");
+    await vote({ token: alice, optionId: "react" });
+    await vote({ token: alice, optionId: "vue" });
+    const res = await vote({ token: alex, optionId: "react" });
     const poll = await res.json();
 
     expect(poll.totalVotes).toBe(2);
   });
 
   it("unvote removes the vote and updates totalVotes", async () => {
-    await vote(alice, "react");
-    const res = await unvote(alice, "react");
+    await vote({ token: alice, optionId: "react" });
+    const res = await unvote({ token: alice, optionId: "react" });
     const poll = await res.json();
 
-    expect(countOf(poll, "react")).toBe(0);
+    expect(countOf({ poll, optionId: "react" })).toBe(0);
     expect(poll.totalVotes).toBe(0);
   });
 });
@@ -116,26 +116,26 @@ describe("auth", () => {
   });
 
   it("returns 401 when voting without a token", async () => {
-    expect((await vote(undefined, "react")).status).toBe(401);
+    expect((await vote({ optionId: "react" })).status).toBe(401);
   });
 
   it("returns 401 for a forged token", async () => {
     const forged = `${alice.split(".")[0]}.AAAA`;
-    expect((await vote(forged, "react")).status).toBe(401);
+    expect((await vote({ token: forged, optionId: "react" })).status).toBe(401);
   });
 
   it("treats GET without a token as an anonymous viewer", async () => {
-    await vote(alice, "react");
+    await vote({ token: alice, optionId: "react" });
     const poll = await (await get()).json();
 
-    expect(countOf(poll, "react")).toBe(1);
+    expect(countOf({ poll, optionId: "react" })).toBe(1);
     expect(poll.options.every((o: any) => !o.userVotedForOption)).toBe(true);
   });
 });
 
 describe("validation", () => {
   it("returns 404 when voting for an unknown option", async () => {
-    expect((await vote(alice, "angular")).status).toBe(404);
+    expect((await vote({ token: alice, optionId: "angular" })).status).toBe(404);
   });
 
   it("returns 404 when voting in an unknown poll", async () => {
@@ -160,9 +160,9 @@ describe("validation", () => {
 describe("cache", () => {
   it("keeps fresh counts in Redis after a write", async () => {
     await get(alice);
-    await vote(alice, "react");
+    await vote({ token: alice, optionId: "react" });
 
     const cached = JSON.parse((await redis.get("poll:frameworks:counts"))!);
-    expect(countOf(cached, "react")).toBe(1);
+    expect(countOf({ poll: cached, optionId: "react" })).toBe(1);
   });
 });

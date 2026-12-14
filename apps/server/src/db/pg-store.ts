@@ -11,14 +11,17 @@ type Aggregate = {
 const cacheKey = (pollId: string) => `poll:${pollId}:counts`;
 
 export class PgStore implements Store {
-  async getPoll(
-    pollId: string,
-    userId: string | null,
-  ): Promise<PollView | null> {
+  async getPoll({
+    pollId,
+    userId = null,
+  }: {
+    pollId: string;
+    userId?: string | null;
+  }): Promise<PollView | null> {
     const [agg, voted] = await Promise.all([
       this.getAggregate(pollId),
       userId
-        ? this.getUserVotes(pollId, userId)
+        ? this.getUserVotes({ pollId, userId })
         : Promise.resolve(new Set<string>()),
     ]);
     if (!agg) return null;
@@ -79,7 +82,7 @@ export class PgStore implements Store {
     return agg;
   }
 
-  private async getUserVotes(pollId: string, userId: string) {
+  private async getUserVotes({ pollId, userId }: { pollId: string; userId: string }) {
     const result = await pool.query<{ option_id: string }>(
       `SELECT option_id FROM votes WHERE poll_id = $1 AND user_id = $2`,
       [pollId, userId],
@@ -87,10 +90,13 @@ export class PgStore implements Store {
     return new Set(result.rows.map((row) => row.option_id));
   }
 
-  private async findMissing(
-    pollId: string,
-    optionId: string,
-  ): Promise<"poll_not_found" | "option_not_found" | null> {
+  private async findMissing({
+    pollId,
+    optionId,
+  }: {
+    pollId: string;
+    optionId: string;
+  }): Promise<"poll_not_found" | "option_not_found" | null> {
     const option = await pool.query(
       `SELECT 1 FROM poll_options WHERE poll_id = $1 AND id = $2`,
       [pollId, optionId],
@@ -103,11 +109,15 @@ export class PgStore implements Store {
     return poll.rowCount ? "option_not_found" : "poll_not_found";
   }
 
-  private async write(
-    pollId: string,
-    sql: string,
-    params: unknown[],
-  ): Promise<void> {
+  private async write({
+    pollId,
+    sql,
+    params = [],
+  }: {
+    pollId: string;
+    sql: string;
+    params?: unknown[];
+  }): Promise<void> {
     const client = await pool.connect();
     let changed = false;
 
@@ -133,36 +143,44 @@ export class PgStore implements Store {
     if (changed) await redis.del(cacheKey(pollId));
   }
 
-  async vote(
-    pollId: string,
-    optionId: string,
-    userId: string,
-  ): Promise<VoteResult> {
-    const missing = await this.findMissing(pollId, optionId);
+  async vote({
+    pollId,
+    optionId,
+    userId,
+  }: {
+    pollId: string;
+    optionId: string;
+    userId: string;
+  }): Promise<VoteResult> {
+    const missing = await this.findMissing({ pollId, optionId });
     if (missing) return missing;
 
-    await this.write(
+    await this.write({
       pollId,
-      `INSERT INTO votes (poll_id, option_id, user_id)
+      sql: `INSERT INTO votes (poll_id, option_id, user_id)
      VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
-      [pollId, optionId, userId],
-    );
-    return (await this.getPoll(pollId, userId)) ?? "poll_not_found";
+      params: [pollId, optionId, userId],
+    });
+    return (await this.getPoll({ pollId, userId })) ?? "poll_not_found";
   }
 
-  async unvote(
-    pollId: string,
-    optionId: string,
-    userId: string,
-  ): Promise<VoteResult> {
-    const missing = await this.findMissing(pollId, optionId);
+  async unvote({
+    pollId,
+    optionId,
+    userId,
+  }: {
+    pollId: string;
+    optionId: string;
+    userId: string;
+  }): Promise<VoteResult> {
+    const missing = await this.findMissing({ pollId, optionId });
     if (missing) return missing;
 
-    await this.write(
+    await this.write({
       pollId,
-      `DELETE FROM votes WHERE poll_id = $1 AND option_id = $2 AND user_id = $3`,
-      [pollId, optionId, userId],
-    );
-    return (await this.getPoll(pollId, userId)) ?? "poll_not_found";
+      sql: `DELETE FROM votes WHERE poll_id = $1 AND option_id = $2 AND user_id = $3`,
+      params: [pollId, optionId, userId],
+    });
+    return (await this.getPoll({ pollId, userId })) ?? "poll_not_found";
   }
 }

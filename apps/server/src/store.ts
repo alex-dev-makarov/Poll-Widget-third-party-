@@ -24,9 +24,9 @@ export type PollView = {
 export type VoteResult = PollView | "poll_not_found" | "option_not_found";
 
 export interface Store {
-  getPoll(pollId: string, userId: string | null): Promise<PollView | null>;
-  vote(pollId: string, optionId: string, userId: string): Promise<VoteResult>;
-  unvote(pollId: string, optionId: string, userId: string): Promise<VoteResult>;
+  getPoll(args: { pollId: string; userId?: string | null }): Promise<PollView | null>;
+  vote(args: { pollId: string; optionId: string; userId: string }): Promise<VoteResult>;
+  unvote(args: { pollId: string; optionId: string; userId: string }): Promise<VoteResult>;
 }
 
 export const SEED_POLL: PollMeta = {

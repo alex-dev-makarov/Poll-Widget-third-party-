@@ -46,7 +46,13 @@ export function Poll({ serverUrl, auth, maxOptions }: TPollProps) {
     };
   }, [api]);
 
-  async function handleSelectionChange(optionId: string, isSelected: boolean) {
+  async function handleSelectionChange({
+    optionId,
+    isSelected,
+  }: {
+    optionId: string;
+    isSelected: boolean;
+  }) {
     if (pending.includes(optionId)) return;
 
     setSelectedOptions((prev) =>
@@ -99,7 +105,7 @@ export function Poll({ serverUrl, auth, maxOptions }: TPollProps) {
             }
             isSelected={selected.has(option.id)}
             onSelectionChange={(isSelected) =>
-              void handleSelectionChange(option.id, isSelected)
+              void handleSelectionChange({ optionId: option.id, isSelected })
             }
           />
         ))}
