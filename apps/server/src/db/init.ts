@@ -2,9 +2,9 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { SEED_POLL } from "../store";
+import { SEED_POLL } from "./seed.js";
 
-import { pool, redis } from "./clients";
+import { pool, redis } from "./clients.js";
 
 const schemaPath = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),

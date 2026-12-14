@@ -1,11 +1,13 @@
-import { mountPollWidget, parseMax } from "./mount";
+import { isValidPollId, parseMax } from "./lib/poll-id";
+import { mountPollWidget } from "./mount";
 
 const params = new URLSearchParams(location.search);
 const pollId = params.get("poll") ?? "";
-const root = document.getElementById("root");
+const target = document.getElementById("root");
 
-if (root && /^[\w-]+$/.test(pollId)) {
-  mountPollWidget(root, {
+if (target && isValidPollId(pollId)) {
+  mountPollWidget({
+    target,
     apiBase: location.origin,
     pollId,
     maxOptions: parseMax(params.get("max")),

@@ -9,5 +9,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "css.d.ts"]
+  "include": ["src"]
 }

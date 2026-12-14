@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { pool, redis } from "../db/clients";
 import { PgStore } from "../db/pg-store";
-import { createApi } from "../routes";
+import { createApp } from "../app";
 
 let app: Hono;
 let alice: string;
@@ -22,7 +22,7 @@ const identify = async () => {
 beforeEach(async () => {
   await pool.query("TRUNCATE votes");
   await redis.flushdb();
-  app = new Hono().route("/api", createApi(new PgStore()));
+  app = createApp(new PgStore());
   alice = await identify();
   alex = await identify();
 });
@@ -164,5 +164,37 @@ describe("cache", () => {
 
     const cached = JSON.parse((await redis.get("poll:frameworks:counts"))!);
     expect(countOf({ poll: cached, optionId: "react" })).toBe(1);
+  });
+});
+
+describe("app", () => {
+  it("answers the health check", async () => {
+    const res = await app.request("/health");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ status: "ok" });
+  });
+
+  it("returns a JSON 404 for unknown routes", async () => {
+    const res = await app.request("/nope");
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "not_found" });
+  });
+
+  it("sends CORS headers on API routes", async () => {
+    const res = await app.request(POLL, { headers: { Origin: "http://a.test" } });
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
+  });
+
+  it("returns 401 when unvoting without a token", async () => {
+    const res = await app.request(`${POLL}/vote?optionId=react`, { method: "DELETE" });
+    expect(res.status).toBe(401);
+  });
+
+  it("returns 400 when unvoting without optionId", async () => {
+    const res = await app.request(`${POLL}/vote`, {
+      method: "DELETE",
+      headers: auth(alice),
+    });
+    expect(res.status).toBe(400);
   });
 });

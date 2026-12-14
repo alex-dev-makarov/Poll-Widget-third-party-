@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { createApi, TAuth, type TPollView } from "../../api";
+import { createApi, type TAuth, type TPollView } from "../api";
 
 import { PollOptionItem, pollOptionItemCss } from "./PollOptionItem";
 import { PollOptionList, pollOptionListCss } from "./PollOptionList";

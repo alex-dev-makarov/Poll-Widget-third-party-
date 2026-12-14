@@ -6,13 +6,6 @@ export type PollMeta = {
   options: PollOption[];
 };
 
-export type Vote = {
-  id: string;
-  userId: string;
-  optionId: string;
-  createdAt: number;
-};
-
 export type PollView = {
   id: string;
   question: string;
@@ -23,19 +16,11 @@ export type PollView = {
 
 export type VoteResult = PollView | "poll_not_found" | "option_not_found";
 
-export interface Store {
-  getPoll(args: { pollId: string; userId?: string | null }): Promise<PollView | null>;
-  vote(args: { pollId: string; optionId: string; userId: string }): Promise<VoteResult>;
-  unvote(args: { pollId: string; optionId: string; userId: string }): Promise<VoteResult>;
-}
+export type GetPollArgs = { pollId: string; userId?: string | null };
+export type VoteArgs = { pollId: string; optionId: string; userId: string };
 
-export const SEED_POLL: PollMeta = {
-  id: "frameworks",
-  question: "Which UI framework do you reach for first?",
-  options: [
-    { id: "react", label: "React" },
-    { id: "vue", label: "Vue" },
-    { id: "svelte", label: "Svelte" },
-    { id: "vanilla", label: "Vanilla JS" },
-  ],
-};
+export interface Store {
+  getPoll(args: GetPollArgs): Promise<PollView | null>;
+  vote(args: VoteArgs): Promise<VoteResult>;
+  unvote(args: VoteArgs): Promise<VoteResult>;
+}

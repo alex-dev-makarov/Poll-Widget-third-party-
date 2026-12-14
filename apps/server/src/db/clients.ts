@@ -1,11 +1,13 @@
 import pg from "pg";
 import { Redis } from "ioredis";
 
-export const pool = new pg.Pool({
-  connectionString:
-    process.env.DATABASE_URL ?? "postgres://poll:poll@localhost:5432/poll",
-});
+import { config } from "../config.js";
 
-export const redis = new Redis(
-  process.env.REDIS_URL ?? "redis://localhost:6379",
-);
+export const pool = new pg.Pool({ connectionString: config.databaseUrl });
+
+export const redis = new Redis(config.redisUrl);
+
+export async function closeClients() {
+  await pool.end();
+  redis.disconnect();
+}

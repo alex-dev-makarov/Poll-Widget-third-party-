@@ -8,5 +8,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "../widget/src/host.ts"]
+  "include": ["src"]
 }

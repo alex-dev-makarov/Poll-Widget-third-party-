@@ -1,4 +1,4 @@
-const SLUG_PATTERN = /^[\w-]+$/;
+import { isValidPollId } from "./lib/poll-id";
 
 const script = document.currentScript as HTMLScriptElement | null;
 
@@ -6,9 +6,8 @@ if (script) {
   const origin = new URL(script.src).origin;
 
   function mountIframe(node: HTMLElement) {
-    const pollId = node.dataset.poll ?? "";
-
-    if (!SLUG_PATTERN.test(pollId)) return;
+    const pollId = node.dataset.poll;
+    if (!isValidPollId(pollId)) return;
 
     const url = new URL("/w/embed.html", origin);
     url.searchParams.set("poll", pollId);

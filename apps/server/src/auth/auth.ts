@@ -1,6 +1,8 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
-const SECRET = process.env.TOKEN_SECRET ?? "dev-secret";
+import { config } from "../config.js";
+
+const SECRET = config.tokenSecret;
 
 const sign = (userId: string) =>
   createHmac("sha256", SECRET).update(userId).digest("base64url");
@@ -19,7 +21,7 @@ export function verifyToken(token: string | undefined) {
 
   const expected = Buffer.from(sign(userId));
   const actual = Buffer.from(signature);
-  
+
   if (expected.length !== actual.length) return null;
   if (!timingSafeEqual(expected, actual)) return null;
 

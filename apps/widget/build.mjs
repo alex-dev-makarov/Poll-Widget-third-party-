@@ -19,7 +19,6 @@ const ctx = await context({
   loader: { ".css": "text" },
   target: "es2020",
   logLevel: "info",
-  loader: { ".css": "text" },
 });
 
 if (watch) {

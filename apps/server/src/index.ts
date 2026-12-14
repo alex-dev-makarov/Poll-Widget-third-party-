@@ -1,45 +1,19 @@
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
 import { serve } from "@hono/node-server";
-import { serveStatic } from "@hono/node-server/serve-static";
 
-import { Hono } from "hono";
-import { cors } from "hono/cors";
+import { createApp } from "./app.js";
+import { config } from "./config.js";
+import { closeClients } from "./db/clients.js";
+import { PgStore } from "./db/pg-store.js";
 
-import { createApi } from "./routes.js";
-import { PgStore } from "./db/pg-store";
-
-const store = new PgStore();
-
-const app = new Hono();
-
-app.use(
-  "/api/*",
-  cors({
-    origin: "*",
-    allowHeaders: ["Content-Type", "Authorization"],
-  }),
-);
-app.route("/api", createApi(store));
-
-app.use("/w/*", async (c, next) => {
-  await next();
-  c.header("Content-Security-Policy", "frame-ancestors *");
-});
-
-const distDir = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "../../widget/dist",
-);
-app.use(
-  "/w/*",
-  serveStatic({
-    root: path.relative(process.cwd(), distDir) || ".",
-    rewriteRequestPath: (p) => p.replace(/^\/w/, ""),
-  }),
+const server = serve(
+  { fetch: createApp(new PgStore()).fetch, port: config.port },
+  ({ port }) => console.log(`http://localhost:${port}`),
 );
 
-serve({ fetch: app.fetch, port: 3001 }, () =>
-  console.log("http://localhost:3001"),
-);
+function shutdown() {
+  server.close(() => {
+    closeClients().finally(() => process.exit(0));
+  });
+}
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);

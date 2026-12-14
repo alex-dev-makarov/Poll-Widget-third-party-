@@ -1,9 +1,6 @@
-import type { TAuth } from "./api";
+import type { TAuth } from "./types";
 
 const KEY = "poll-widget:token";
-
-let memory: string | null = null;
-let pending: Promise<string> | null = null;
 
 function readStored(): string | null {
   try {
@@ -16,16 +13,27 @@ function readStored(): string | null {
 function save(token: string) {
   try {
     localStorage.setItem(KEY, token);
-  } catch {}
+  } catch {
+    // Storage unavailable (private mode, blocked): keep the token in memory only.
+  }
 }
 
 function forget() {
   try {
     localStorage.removeItem(KEY);
-  } catch {}
+  } catch {
+    // Storage unavailable: nothing to forget.
+  }
 }
 
-export function createAuth(identityUrl: string): TAuth {
+export function createAuth({
+  identityUrl,
+}: {
+  identityUrl: string;
+}): TAuth {
+  let memory: string | null = null;
+  let pending: Promise<string> | null = null;
+
   async function fetchToken() {
     const res = await fetch(identityUrl, { method: "POST" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

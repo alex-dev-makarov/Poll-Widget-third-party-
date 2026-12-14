@@ -1,5 +1,13 @@
-import type { PollView, Store, VoteResult } from "../store";
-import { pool, redis } from "./clients";
+import { config } from "../config.js";
+import type {
+  GetPollArgs,
+  PollView,
+  Store,
+  VoteArgs,
+  VoteResult,
+} from "../store.js";
+
+import { pool, redis } from "./clients.js";
 
 type Aggregate = {
   question: string;
@@ -14,10 +22,7 @@ export class PgStore implements Store {
   async getPoll({
     pollId,
     userId = null,
-  }: {
-    pollId: string;
-    userId?: string | null;
-  }): Promise<PollView | null> {
+  }: GetPollArgs): Promise<PollView | null> {
     const [agg, voted] = await Promise.all([
       this.getAggregate(pollId),
       userId
@@ -78,7 +83,7 @@ export class PgStore implements Store {
       options: options.rows,
     };
 
-    await redis.set(cacheKey(pollId), JSON.stringify(agg), "EX", 3600);
+    await redis.set(cacheKey(pollId), JSON.stringify(agg), "EX", config.cacheTtlSeconds);
     return agg;
   }
 
@@ -147,11 +152,7 @@ export class PgStore implements Store {
     pollId,
     optionId,
     userId,
-  }: {
-    pollId: string;
-    optionId: string;
-    userId: string;
-  }): Promise<VoteResult> {
+  }: VoteArgs): Promise<VoteResult> {
     const missing = await this.findMissing({ pollId, optionId });
     if (missing) return missing;
 
@@ -168,11 +169,7 @@ export class PgStore implements Store {
     pollId,
     optionId,
     userId,
-  }: {
-    pollId: string;
-    optionId: string;
-    userId: string;
-  }): Promise<VoteResult> {
+  }: VoteArgs): Promise<VoteResult> {
     const missing = await this.findMissing({ pollId, optionId });
     if (missing) return missing;
 
