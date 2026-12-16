@@ -3,10 +3,9 @@ import { useLayoutEffect, useRef, type RefObject } from "react";
 const DURATION_MS = 250;
 const KEY_ATTR = "data-option-id";
 
-const reducedMotionQuery =
-  typeof window !== "undefined" && typeof window.matchMedia === "function"
-    ? window.matchMedia("(prefers-reduced-motion: reduce)")
-    : null;
+const prefersReducedMotion = () =>
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 type Moved = { el: HTMLElement; delta: number };
 
@@ -17,7 +16,7 @@ export function useFlipList(listRef: RefObject<HTMLElement | null>) {
     const list = listRef.current;
     if (!list) return;
 
-    const animate = !reducedMotionQuery?.matches;
+    const animate = !prefersReducedMotion();
     const previousTops = tops.current;
     const nextTops = new Map<string, number>();
     const moved: Moved[] = [];
