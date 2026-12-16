@@ -3,9 +3,12 @@ import { useLayoutEffect, useRef, type RefObject } from "react";
 const DURATION_MS = 250;
 const KEY_ATTR = "data-option-id";
 
-const prefersReducedMotion = () =>
-  typeof window.matchMedia === "function" &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reducedMotionQuery =
+  typeof window !== "undefined" && typeof window.matchMedia === "function"
+    ? window.matchMedia("(prefers-reduced-motion: reduce)")
+    : null;
+
+type Moved = { el: HTMLElement; delta: number };
 
 export function useFlipList(listRef: RefObject<HTMLElement | null>) {
   const tops = useRef(new Map<string, number>());
@@ -14,34 +17,45 @@ export function useFlipList(listRef: RefObject<HTMLElement | null>) {
     const list = listRef.current;
     if (!list) return;
 
-    const animate = !prefersReducedMotion();
-    const next = new Map<string, number>();
+    const animate = !reducedMotionQuery?.matches;
+    const previousTops = tops.current;
+    const nextTops = new Map<string, number>();
+    const moved: Moved[] = [];
 
-    for (const child of Array.from(list.children)) {
+    for (const child of list.children) {
       if (!(child instanceof HTMLElement)) continue;
       const key = child.getAttribute(KEY_ATTR);
       if (key === null) continue;
 
       const top = child.offsetTop;
-      next.set(key, top);
+      nextTops.set(key, top);
 
-      const previous = tops.current.get(key);
-      if (!animate || previous === undefined || previous === top) continue;
+      const previous = previousTops.get(key);
+      if (animate && previous !== undefined && previous !== top) {
+        moved.push({ el: child, delta: previous - top });
+      }
+    }
+    tops.current = nextTops;
 
-      child.style.transition = "none";
-      child.style.transform = `translateY(${previous - top}px)`;
-      void child.offsetHeight;
-      child.style.transition = `transform ${DURATION_MS}ms ease`;
-      child.style.transform = "";
-      child.addEventListener(
+    if (moved.length === 0) return;
+
+    for (const { el, delta } of moved) {
+      el.style.transition = "none";
+      el.style.transform = `translateY(${delta}px)`;
+    }
+
+    void list.offsetHeight;
+
+    for (const { el } of moved) {
+      el.style.transition = `transform ${DURATION_MS}ms ease`;
+      el.style.transform = "";
+      el.addEventListener(
         "transitionend",
         () => {
-          child.style.transition = "";
+          el.style.transition = "";
         },
         { once: true },
       );
     }
-
-    tops.current = next;
   });
 }
