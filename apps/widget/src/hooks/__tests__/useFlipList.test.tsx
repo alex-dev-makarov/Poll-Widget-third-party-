@@ -30,20 +30,20 @@ describe("useFlipList", () => {
     const { container, rerender } = render(
       <PollOptionList question="q">{rows(["a", "b", "c"])}</PollOptionList>,
     );
-    expect(el(container, "a").style.transition).toBe("");
+    expect(el(container, "a").classList.contains("pw-flip")).toBe(false);
 
     rerender(<PollOptionList question="q">{rows(["b", "a", "c"])}</PollOptionList>);
 
-    expect(el(container, "a").style.transition).toMatch(/^transform 250ms/);
-    expect(el(container, "b").style.transition).toMatch(/^transform 250ms/);
-    expect(el(container, "c").style.transition).toBe("");
+    expect(el(container, "a").classList.contains("pw-flip")).toBe(true);
+    expect(el(container, "b").classList.contains("pw-flip")).toBe(true);
+    expect(el(container, "c").classList.contains("pw-flip")).toBe(false);
   });
 
   it("does not animate on first render", () => {
     const { container } = render(
       <PollOptionList question="q">{rows(["a", "b"])}</PollOptionList>,
     );
-    expect(el(container, "a").style.transition).toBe("");
+    expect(el(container, "a").classList.contains("pw-flip")).toBe(false);
   });
 
   it("skips animation when the user prefers reduced motion", () => {
@@ -52,6 +52,6 @@ describe("useFlipList", () => {
       <PollOptionList question="q">{rows(["a", "b"])}</PollOptionList>,
     );
     rerender(<PollOptionList question="q">{rows(["b", "a"])}</PollOptionList>);
-    expect(el(container, "a").style.transition).toBe("");
+    expect(el(container, "a").classList.contains("pw-flip")).toBe(false);
   });
 });

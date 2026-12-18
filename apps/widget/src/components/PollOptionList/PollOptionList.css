@@ -7,3 +7,11 @@
   display: grid;
   gap: 8px;
 }
+.pw-flip {
+  transition: transform 250ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pw-flip {
+    transition: none;
+  }
+}

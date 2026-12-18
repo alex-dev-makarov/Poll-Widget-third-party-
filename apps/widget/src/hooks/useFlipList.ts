@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 
-const DURATION_MS = 250;
+const FLIP_CLASS = "pw-flip";
 const KEY_ATTR = "data-option-id";
 
 const prefersReducedMotion = () =>
@@ -39,20 +39,18 @@ export function useFlipList(listRef: RefObject<HTMLElement | null>) {
     if (moved.length === 0) return;
 
     for (const { el, delta } of moved) {
-      el.style.transition = "none";
+      el.classList.remove(FLIP_CLASS);
       el.style.transform = `translateY(${delta}px)`;
     }
 
     void list.offsetHeight;
 
     for (const { el } of moved) {
-      el.style.transition = `transform ${DURATION_MS}ms ease`;
+      el.classList.add(FLIP_CLASS);
       el.style.transform = "";
       el.addEventListener(
         "transitionend",
-        () => {
-          el.style.transition = "";
-        },
+        () => el.classList.remove(FLIP_CLASS),
         { once: true },
       );
     }
